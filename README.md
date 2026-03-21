@@ -1,20 +1,23 @@
-# url_shortner_using_redis_cache
-
-
 # 🔗 URL Shortener with Redis Cache & Rate Limiting
 
-A production-ready **URL Shortener Backend** built using **Spring Boot**, integrated with **MongoDB**, **Redis (Upstash)** for caching, and deployed on **Render**.
+A production-ready **URL Shortener Backend** built using **Spring Boot**, integrated with **MongoDB Atlas**, **Upstash Redis (serverless caching)**, and deployed on **Render**.
+
+---
+
+## 🌐 Live API
+
+👉 https://url-shortner-using-redis-cache.onrender.com
 
 ---
 
 ## 🚀 Features
 
-* 🔗 Shorten long URLs into compact codes
-* ⚡ Fast redirection using **Redis caching**
-* 🧠 Persistent storage using **MongoDB Atlas**
-* 🚫 **Rate limiting** to prevent abuse
-* 🌐 Fully deployed backend (cloud-ready)
-* 📦 RESTful API for easy integration (React / Flutter / etc.)
+* 🔗 Convert long URLs into short, shareable links
+* ⚡ Ultra-fast redirection using **Redis caching**
+* 🧠 Persistent storage with **MongoDB Atlas**
+* 🚫 Built-in **Rate Limiting** to prevent abuse
+* ☁️ Fully deployed backend (cloud-native)
+* 📦 REST API ready for **React / Flutter / Mobile apps**
 
 ---
 
@@ -34,38 +37,32 @@ A production-ready **URL Shortener Backend** built using **Spring Boot**, integr
 
 ```
 url_shortner/
-├── src/
+├── src/main/java/com/example/url_shortner/
 │   ├── controller/      # REST APIs
 │   ├── service/         # Business logic
-│   ├── repository/      # MongoDB access
+│   ├── repository/      # MongoDB interaction
 │   ├── entity/          # Data models
-│   ├── config/          # Redis & Mongo config
-│   ├── dto/             # Request objects
-│   ├── limit/           # Rate limiter logic
+│   ├── config/          # Redis & Mongo configs
+│   ├── dto/             # Request DTOs
+│   ├── limit/           # Rate limiter
 │   └── encoding/        # Short code generator
+├── src/main/resources/
+│   └── application.properties
 ├── pom.xml
 └── README.md
 ```
 
 ---
 
-## 🌐 Live API
-
-```
-https://url-shortner-using-redis-cache.onrender.com
-```
-
----
-
 ## 📌 API Endpoints
 
-### 1. Shorten URL
+### 🔹 1. Shorten URL
 
 ```http
 POST /url/shorten
 ```
 
-#### Request Body:
+#### Request:
 
 ```json
 {
@@ -81,7 +78,7 @@ abc123
 
 ---
 
-### 2. Redirect to Original URL
+### 🔹 2. Redirect
 
 ```http
 GET /url/{shortCode}
@@ -93,7 +90,7 @@ Example:
 GET /url/abc123
 ```
 
-➡️ Returns HTTP **302 Redirect** to original URL
+➡️ Returns **HTTP 302 Redirect** to the original URL
 
 ---
 
@@ -101,21 +98,19 @@ GET /url/abc123
 
 ### Why Redis?
 
-* Reduce database hits
-* Faster response times
-* Improve scalability
+* Reduce database load
+* Improve response time
+* Enable scalability
 
-### How it works:
+### Flow:
 
-1. When a short URL is requested:
+1. Request comes with `shortCode`
+2. Check Redis:
 
-   * First check Redis cache
-   * If found → return instantly ⚡
-2. If not found:
-
-   * Fetch from MongoDB
-   * Store in Redis
-   * Return response
+   * ✅ Found → return instantly
+   * ❌ Not found → fetch from MongoDB
+3. Store result in Redis
+4. Return response
 
 ---
 
@@ -123,19 +118,20 @@ GET /url/abc123
 
 ### Purpose:
 
-Prevent abuse and excessive API usage.
+Protect API from abuse and excessive traffic.
 
 ### Implementation:
 
-* Based on user IP address
-* Each user has a request limit per time window
-* If exceeded:
+* Based on user IP
+* Limits number of requests per time window
+
+### If exceeded:
 
 ```http
 HTTP 429 - Too Many Requests
 ```
 
-### Logic:
+### Code Logic:
 
 ```java
 if (!rateLimiter.allowRequest(user)) {
@@ -147,47 +143,33 @@ if (!rateLimiter.allowRequest(user)) {
 
 ## 🗄️ MongoDB Atlas
 
-* Stores mapping of:
+Stores mapping:
 
-  ```
-  shortCode → original URL
-  ```
-* Cloud hosted database
-* Persistent storage
+```
+shortCode → original URL
+```
+
+* Cloud-hosted
+* Persistent
+* Highly available
 
 ---
 
 ## ☁️ Deployment (Render)
 
-### Steps:
+### Configuration
 
-1. Push project to GitHub
-2. Create new Web Service on Render
-3. Configure:
-
-#### Root Directory:
-
-```
-url_shortner
-```
-
-#### Build Command:
-
-```
-chmod +x mvnw && ./mvnw clean install
-```
-
-#### Start Command:
-
-```
-java -jar target/*.jar
-```
+| Setting        | Value                                   |
+| -------------- | --------------------------------------- |
+| Root Directory | `url_shortner`                          |
+| Build Command  | `chmod +x mvnw && ./mvnw clean install` |
+| Start Command  | `java -jar target/*.jar`                |
 
 ---
 
 ## 🔐 Environment Variables
 
-Set these in Render:
+Configure in Render:
 
 ```
 SPRING_DATA_MONGODB_URI=your_mongodb_uri
@@ -210,37 +192,42 @@ server.port=${PORT:8080}
 
 ---
 
-## 📱 How to Use from Frontend
+## 📱 Frontend Integration
 
-### React / Flutter Flow:
+### Flow:
 
 1. Call:
 
-   ```
-   POST /url/shorten
-   ```
-2. Get short code
-3. Build URL:
+```
+POST /url/shorten
+```
 
-   ```
-   /url/{shortCode}
-   ```
-4. Open it → redirect happens automatically
+2. Receive:
+
+```
+shortCode
+```
+
+3. Construct:
+
+```
+https://url-shortner-using-redis-cache.onrender.com/url/{shortCode}
+```
+
+4. Open → automatic redirect
 
 ---
 
-## ⚠️ Notes
+## ⚠️ Important Notes
 
-### 💤 Render Free Tier
+### 💤 Cold Start (Render Free Tier)
 
 * First request may take **30–50 seconds**
-* Due to cold start
+* Service sleeps when inactive
 
 ---
 
-### 🌍 CORS
-
-If calling from frontend:
+### 🌍 CORS (Required for Frontend)
 
 ```java
 @CrossOrigin(origins = "*")
@@ -248,15 +235,15 @@ If calling from frontend:
 
 ---
 
-### 🔄 IP Issue (Rate Limiting)
+### 🔄 Rate Limiting IP Fix
 
-On cloud platforms:
+Instead of:
 
+```java
+request.getRemoteAddr()
 ```
-getRemoteAddr() may return same IP
-```
 
-Better approach:
+Use:
 
 ```java
 request.getHeader("X-Forwarded-For")
@@ -266,11 +253,11 @@ request.getHeader("X-Forwarded-For")
 
 ## 🧪 Future Improvements
 
-* Custom short URLs
-* Analytics (click tracking)
-* Expiration support
-* Authentication system
-* Dashboard UI
+* Custom aliases (custom short URLs)
+* Click analytics dashboard
+* Expiry links
+* User authentication
+* Admin panel
 
 ---
 
@@ -282,11 +269,11 @@ request.getHeader("X-Forwarded-For")
 
 ## ⭐ Support
 
-If you like this project:
+If you found this useful:
 
 * ⭐ Star the repo
 * 🍴 Fork it
-* 🛠️ Build on top of it
+* 🚀 Build on top of it
 
 ---
 
@@ -294,9 +281,9 @@ If you like this project:
 
 This project demonstrates:
 
-* Real-world backend architecture
-* Redis caching optimization
-* API rate limiting
-* Cloud deployment workflow
+* Scalable backend design
+* Redis caching strategy
+* Rate limiting implementation
+* Cloud deployment pipeline
 
-A solid foundation for scalable systems 🚀
+A strong real-world backend system 🚀
